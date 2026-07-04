@@ -1,0 +1,122 @@
+// This is your Prisma schema file
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "mysql"
+  url      = env("DATABASE_URL")
+}
+
+// ─── Users ───────────────────────────────────────────────────────────────────
+
+model User {
+  id           String   @id @default(cuid())
+  email        String   @unique
+  name         String?
+  passwordHash String
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  ownedDocuments    Document[]
+  collaborations    DocumentCollaborator[]
+  operations        DocumentOperation[]
+  snapshots         DocumentSnapshot[]
+  documentUpdates   DocumentUpdate[]
+}
+
+// ─── Documents ────────────────────────────────────────────────────────────────
+
+model Document {
+  id             String   @id @default(cuid())
+  title          String   @default("Untitled Document")
+  ownerId        String
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+  // currentVersion tracks the highest sequenceNumber accepted; used for optimistic sync
+  currentVersion Int      @default(0)
+
+  owner         User                   @relation(fields: [ownerId], references: [id])
+  collaborators DocumentCollaborator[]
+  operations    DocumentOperation[]
+  snapshots     DocumentSnapshot[]
+  updates       DocumentUpdate[]
+}
+
+// ─── Collaborators ────────────────────────────────────────────────────────────
+
+enum CollaboratorRole {
+  OWNER
+  EDITOR
+  VIEWER
+}
+
+model DocumentCollaborator {
+  documentId String
+  userId     String
+  role       CollaboratorRole
+
+  document Document @relation(fields: [documentId], references: [id], onDelete: Cascade)
+  user     User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([documentId, userId])
+}
+
+// ─── Operations ───────────────────────────────────────────────────────────────
+// sequenceNumber is per-document (not global) so that two documents never
+// interfere with each other's ordering. We use a DB transaction to assign
+// sequenceNumbers atomically, preventing gaps from partial batch failures.
+
+model DocumentOperation {
+  id              String   @id @default(cuid())
+  documentId      String
+  userId          String
+  // operation stores the raw JSON payload from the client (type, content, position)
+  operation       Json
+  clientTimestamp DateTime
+  serverTimestamp DateTime @default(now())
+  // sequenceNumber is auto-assigned server-side inside a transaction
+  sequenceNumber  Int
+
+  document Document @relation(fields: [documentId], references: [id], onDelete: Cascade)
+  user     User     @relation(fields: [userId], references: [id])
+
+  // Composite unique: sequence numbers must be strictly ordered per document
+  @@unique([documentId, sequenceNumber])
+  @@index([documentId, sequenceNumber])
+}
+
+// ─── Snapshots ────────────────────────────────────────────────────────────────
+
+model DocumentSnapshot {
+  id         String   @id @default(cuid())
+  documentId String
+  // content stores the full Yjs state as a JSON-serialized Uint8Array (base64)
+  content    Json
+  createdById String
+  createdAt  DateTime @default(now())
+  // label is optional: users can name a version ("v1.0 — final draft")
+  label      String?
+
+  document  Document @relation(fields: [documentId], references: [id], onDelete: Cascade)
+  createdBy User     @relation(fields: [createdById], references: [id])
+}
+
+// ─── Yjs Binary Updates (Phase 3) ────────────────────────────────────────────
+// Each Yjs update is stored as a Bytes blob. We periodically compact these
+// into a single snapshot to prevent the table from growing unbounded.
+
+model DocumentUpdate {
+  id         String   @id @default(cuid())
+  documentId String
+  // update is the raw binary from Y.encodeStateAsUpdate()
+  update     Bytes
+  createdAt  DateTime @default(now())
+  createdById String?
+
+  document  Document @relation(fields: [documentId], references: [id], onDelete: Cascade)
+  createdBy User?    @relation(fields: [createdById], references: [id])
+
+  @@index([documentId, createdAt])
+}
