@@ -14,7 +14,7 @@ export const operationSchema = z.object({
       to: z.number().int().min(0, 'Position must be non-negative'),
     })
     .optional(),
-  attributes: z.record(z.unknown()).optional(),
+  attributes: z.record(z.string(), z.unknown()).optional(),
   clientTimestamp: z.string().datetime({ message: 'clientTimestamp must be ISO 8601' }),
 });
 
@@ -41,6 +41,6 @@ export const createDocumentSchema = z.object({
 // ─── Snapshot Schema ──────────────────────────────────────────────────────────
 
 export const createSnapshotSchema = z.object({
-  content: z.record(z.unknown()),
+  content: z.record(z.string(), z.unknown()),
   label: z.string().max(255).optional(),
 });

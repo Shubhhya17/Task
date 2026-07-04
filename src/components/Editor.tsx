@@ -52,9 +52,7 @@ export function DocumentEditor({ ydoc }: EditorProps) {
 
   const editor = useEditor({
     extensions: [
-      StarterKit.configure({
-        history: false, // Collaboration extension handles undo/redo
-      }),
+      StarterKit.configure({}),
       Collaboration.configure({
         document: ydoc,
       }),

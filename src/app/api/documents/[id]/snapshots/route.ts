@@ -3,6 +3,7 @@ import { prisma } from '@/lib/prisma';
 import { requireDocumentAccess } from '@/lib/tenantIsolation';
 import { createSnapshotSchema } from '@/lib/schemas';
 import { auth } from '@/auth';
+import { Prisma } from '@prisma/client';
 
 // ─── GET /api/documents/[id]/snapshots ───────────────────────────────────────
 // Fetch all manual snapshots for a document to render in the MarginRail.
@@ -69,7 +70,7 @@ export async function POST(
       data: {
         documentId,
         createdById: userId,
-        content: content,
+        content: content as Prisma.InputJsonValue,
         label: label || 'Saved Version',
       },
     });
