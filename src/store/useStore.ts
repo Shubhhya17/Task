@@ -1,6 +1,5 @@
 import { create } from 'zustand';
 import { DocumentRecord, getAllDocuments, saveDocument, deleteDocument, getDocument } from '@/lib/db';
-import { v4 as uuidv4 } from 'uuid';
 
 interface EditorState {
   documents: DocumentRecord[];

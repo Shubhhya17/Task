@@ -155,9 +155,11 @@ export function useDocumentSync({
       }
     };
 
-    ws.onerror = (err) => {
-      console.error('[Sync] WebSocket error:', err);
-      setSyncState('error');
+    ws.onerror = () => {
+      // WS server may simply not be running (dev without ws script).
+      // Treat as offline rather than error — document still works locally.
+      console.info('[Sync] WebSocket unavailable — running in offline/local-only mode.');
+      setSyncState('offline');
     };
   }, [docId, userId, userRole, wsUrl, ydoc]);
 

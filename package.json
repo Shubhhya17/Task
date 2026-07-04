@@ -4,6 +4,8 @@
   "private": true,
   "scripts": {
     "dev": "next dev",
+    "ws": "tsx server/ws-server.ts",
+    "dev:all": "concurrently -n next,ws -c cyan,yellow \"next dev\" \"tsx server/ws-server.ts\"",
     "build": "next build",
     "start": "next start",
     "lint": "eslint"
@@ -44,9 +46,11 @@
     "@types/node": "^20",
     "@types/react": "^19",
     "@types/react-dom": "^19",
+    "concurrently": "^10.0.3",
     "eslint": "^9",
     "eslint-config-next": "16.2.10",
     "tailwindcss": "^4",
+    "tsx": "^4.23.0",
     "typescript": "^5"
   }
 }
